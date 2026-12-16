@@ -101,6 +101,17 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
     socket.on('reconnectRoom', ({ code, token } = {}) => {
       try { enter(store.reconnect(code, token)); } catch (e) { fail(e); }
     });
+    socket.on('leaveRoom', () => {
+      try {
+        const { code, playerId } = socket.data;
+        if (!code) return;
+        const room = store.leaveRoom(code, playerId);
+        socket.leave(code);
+        socket.data.code = null; socket.data.playerId = null;
+        socket.emit('leftRoom');
+        if (room && room.status === 'lobby') broadcastLobby(code);
+      } catch (e) { fail(e); }
+    });
     socket.on('startMatch', () => {
       try {
         const { code, playerId } = socket.data;

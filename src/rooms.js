@@ -74,6 +74,15 @@ export class RoomStore {
     return room.hostId;
   }
 
+  leaveRoom(code, playerId) {
+    const room = this.rooms.get(code);
+    if (!room || room.status !== 'lobby') return null;
+    room.players = room.players.filter(p => p.id !== playerId);
+    if (room.players.length === 0) { this.closeRoom(code); return room; }
+    if (room.hostId === playerId) this.transferHost(code);
+    return room;
+  }
+
   closeRoom(code) {
     const room = this.rooms.get(code);
     if (!room) return false;
