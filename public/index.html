@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAFIA NIGHTS — ليالي المافيا</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#23233a,#0b0b10 60%);color:#f2ede4;font-family:system-ui,Tahoma,sans-serif;min-height:100vh}
+.wrap{max-width:460px;margin:0 auto;padding:24px 20px 48px}
+.logo{text-align:center;margin:48px 0 8px}.moon{font-size:54px;color:#c9a227}
+h1{letter-spacing:4px;margin:6px 0 0;font-size:32px}h2{color:#c9a227;text-align:center}
+.sub{text-align:center;color:#9a97a3}
+.btn{display:block;width:100%;padding:16px;margin:12px 0;border-radius:14px;border:0;font-size:18px;font-weight:700;cursor:pointer;min-height:56px}
+.gold{background:linear-gradient(180deg,#e3bc3f,#a9821c);color:#161200}.ghost{background:#1e1e28;color:#f2ede4;border:1px solid #c9a22766}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+input{width:100%;padding:15px;margin:8px 0;border-radius:12px;border:1px solid #ffffff33;background:#14141d;color:#f2ede4;font-size:17px}
+.code{text-align:center;font-size:36px;letter-spacing:8px;color:#c9a227;font-weight:800}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.player{background:#14141d;border:1px solid #ffffff1c;border-radius:14px;padding:14px;text-align:center;font-size:17px}
+.player.sel{border-color:#c9a227;background:#2a2410;color:#e3bc3f;cursor:pointer}
+.player.pick{cursor:pointer}.dead{color:#ff5468;text-decoration:line-through}.off{opacity:.45}
+.dot{color:#3ddc84}.host{color:#c9a227;font-size:13px}
+.timer{width:124px;height:124px;margin:10px auto;border-radius:50%;border:8px solid #c9a227;display:grid;place-items:center;font-size:40px;font-weight:800;background:#14141d}
+.timer.red{border-color:#c8102e;color:#ff5468}
+.card{border:2px solid #c9a227;border-radius:22px;padding:32px 18px;text-align:center;background:linear-gradient(180deg,#1b1b2c,#101018)}
+.card .face{font-size:88px}.card h3{font-size:30px;color:#c9a227;margin:8px 0}
+.err{color:#ff5468;text-align:center;min-height:24px}.note{color:#9a97a3;text-align:center;font-size:14px}
+.hidden{display:none}
+</style></head><body><div class="wrap" id="app"></div>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+const app=document.getElementById('app');
+const socket=io();
+let me={code:null,playerId:null,token:null}, lobby=null, match=null, names={}, deadline=null, tick=null;
+const ROLE_AR={mafia_boss:'زعيم المافيا',mafia_member:'عضو المافيا',doctor:'الطبيب',rescuer:'المنقذ',sniper:'القناص',citizen:'مواطن صالح',police:'شرطي',mafia_lawyer:'محامي المافيا',informant:'المستعلم',silencer:'الكتوم'};
+const ROLE_FACE={mafia_boss:'🎩',mafia_member:'🕴️',doctor:'🩺',rescuer:'🛟',sniper:'🎯',citizen:'🧑',police:'👮',mafia_lawyer:'⚖️',informant:'📞',silencer:'🤫'};
+const PHASE_AR={roleReveal:'دورك السري',mafiaNight:'حلّ الليل',doctorNight:'حلّ الليل',sniperNight:'حلّ الليل',policeNight:'حلّ الليل',lawyerNight:'حلّ الليل',nightResult:'إعلان الليل',discussion:'النقاش',voting:'التصويت',rescuer:'لحظة حاسمة',finished:'انتهت المباراة'};
+
+function home(err=''){
+  app.innerHTML=`<div class="logo"><div class="moon">☾</div><h1>MAFIA NIGHTS</h1><h2>ليالي المافيا</h2>
+  <p class="sub">لا تثق بأحد... فالجميع مشتبه بهم</p></div>
+  <input id="name" placeholder="اسمك في اللعبة" maxlength="24">
+  <button class="btn gold" onclick="createRoom()">إنشاء غرفة</button>
+  <input id="code" placeholder="رمز الغرفة" maxlength="6" style="text-transform:uppercase">
+  <button class="btn ghost" onclick="joinRoom()">الانضمام إلى غرفة</button>
+  <p class="err">${err}</p><p class="note">من 4 إلى 16 لاعبًا بأدوار تتوسع مع العدد</p>`;
+}
+function createRoom(){socket.emit('createRoom',{name:document.getElementById('name').value})}
+function joinRoom(){socket.emit('joinRoom',{code:document.getElementById('code').value,name:document.getElementById('name').value})}
+
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+socket.on('joined',d=>{me={...me,...d,token:d.token??me.token};localStorage.setItem('mafia-session',JSON.stringify(me))});
+socket.on('roomClosed',()=>{localStorage.removeItem('mafia-session');me={code:null,playerId:null,token:null};lobby=null;match=null;home('أُغلقت الغرفة من المضيف')});
+socket.on('error',d=>{if(!me.code)home(d.message);else alert(d.message)});
+socket.on('state',s=>{lobby=s;s.players.forEach(p=>names[p.id]=p.name);if(!match)renderLobby()});
+socket.on('matchState',s=>{match=s;deadline=s.deadline;renderMatch();startTick()});
+
+function renderLobby(){
+  const full=lobby.players.length>=lobby.minPlayers, isHost=lobby.hostId===me.playerId;
+  app.innerHTML=`<h2>ردهة الغرفة</h2><div class="code">${lobby.code}</div>
+  <p class="note">شارك الرمز مع أصدقائك — اللاعبون ${lobby.players.length} — الحد الأدنى ${lobby.minPlayers} والأقصى ${lobby.maxPlayers}</p>
+  <div class="grid">${lobby.players.map(p=>`<div class="player ${p.connected?'':'off'}">${esc(p.name)}<br>
+  <span class="dot">●</span> ${p.connected?'متصل':'منقطع'}${p.isHost?'<div class="host">المضيف 👑</div>':''}</div>`).join('')}</div>
+  ${isHost?`<button class="btn gold" ${full?'':'disabled'} onclick="socket.emit('startMatch')">${full?'ابدأ المباراة':'بانتظار 4 لاعبين على الأقل'}</button>`
+          :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}`;
+}
+
+function timerHtml(){return `<div class="timer" id="timer">--</div>`}
+function startTick(){clearInterval(tick);tick=setInterval(()=>{const el=document.getElementById('timer');if(!el||!deadline)return;
+  const s=Math.max(0,Math.ceil((deadline-Date.now())/1000));el.textContent=s;el.classList.toggle('red',s<=10)},250)}
+
+function playersGrid(pickFn,selected,exclude=[]){
+  return `<div class="grid">${match.players.map(p=>{const can=pickFn&&p.alive&&!exclude.includes(p.id);
+  return `<div class="player ${p.alive?'':'dead'} ${can?'pick':''} ${selected===p.id?'sel':''}"
+  ${can?`onclick="${pickFn}('${p.id}')"` :''}>${esc(names[p.id]??p.id)}${p.alive?'':' — مستبعد'}</div>`}).join('')}</div>`;
+}
+
+function renderMatch(){
+  const phase=match.phase, role=match.yourRole;
+  let body='';
+  if(phase==='roleReveal'){
+    body=`<img src="/cards/${role}.jpg" alt="${ROLE_AR[role]}" style="width:100%;border-radius:18px;border:2px solid #c8102e">
+    <p class="note">دورك سري، لا تخبر أحدًا. يبدأ الليل بعد قليل...</p>`;
+  }else if(phase.endsWith('Night')){
+    const myTurn=(phase==='mafiaNight'&&(role==='mafia_boss'||role==='mafia_member'))
+      ||(phase==='doctorNight'&&role==='doctor')||(phase==='policeNight'&&role==='police')||(phase==='lawyerNight'&&role==='mafia_lawyer')||(phase==='sniperNight'&&role==='sniper'&&match.sniperShot);
+    const label={mafiaNight:'اختر ضحية الليلة',doctorNight:'اختر من تحميه الليلة',policeNight:'اختر من تحقق في هويته',lawyerNight:'اختر عضو مافيا تحميه الليلة',sniperNight:'طلقتك الواحدة: اختر هدفك بحذر'}[phase];
+    const exclude=phase==='mafiaNight'?(match.mafiaTeammates??[]):phase==='sniperNight'?[me.playerId]:[];
+    body=myTurn&&match.yourAlive?`<p class="sub">${label}</p>${playersGrid('nightPick',null,exclude)}`
+      :`<div class="card"><div class="face">😴</div><p>المدينة نائمة... انتظر بصمت حتى يطلع النهار</p></div>`;
+  }else if(phase==='nightResult'){
+    body=`<div class="card"><div class="face">🌅</div>${(match.announcements??[]).map(a=>`<p>${esc(a)}</p>`).join('')||'<p>مرت الليلة بسلام</p>'}</div>${playersGrid()}`;
+  }else if(phase==='discussion'){
+    body=`<p class="sub">المتحدث الآن: <b>${esc(names[match.currentSpeaker]??'')}</b></p>${playersGrid()}
+    ${match.currentSpeaker===me.playerId?`<button class="btn gold" onclick="socket.emit('skipSpeaking')">أنهيت حديثي — تخطي</button>`
+      :match.yourAlive?`<button class="btn ghost" onclick="socket.emit('interrupt')">طلب مقاطعة (20 ثانية)</button>`:''}`;
+  }else if(phase==='voting'){
+    body=`<p class="sub">صوّت على المشتبه به — يمكنك التغيير قبل الإغلاق</p>${playersGrid('votePick',match.yourVote,[me.playerId])}
+    <button class="btn ghost" onclick="votePick(null)">امتناع</button>
+    <p class="note">${Object.entries(match.voteCounts??{}).map(([id,c])=>`${esc(names[id]??'')}: ${c}`).join(' · ')}</p>`;
+  }else if(phase==='rescuer'){
+    body=role==='rescuer'&&match.rescuerCard
+      ?`<div class="card"><div class="face">🛟</div><h3>بطاقة الإنقاذ</h3><p>هل تستخدم بطاقتك الوحيدة لإلغاء الاستبعاد؟</p></div>
+        <button class="btn gold" onclick="socket.emit('rescuerDecide',{useCard:true})">استخدم البطاقة</button>
+        <button class="btn ghost" onclick="socket.emit('rescuerDecide',{useCard:false})">لا تستخدمها</button>`
+      :`<div class="card"><div class="face">⏳</div><p>لحظة حاسمة... انتظر إعلان النتيجة</p></div>`;
+  }else if(phase==='finished'){
+    body=`<div class="card"><div class="face">🏆</div><h3>${match.winner==='citizens'?'فاز المواطنون':'فازت المافيا'}</h3></div>
+    <div class="grid">${(match.reveal??[]).map(p=>`<div class="player ${p.alive?'':'dead'}">${esc(names[p.id]??'')}<div class="host">${ROLE_AR[p.role]}</div></div>`).join('')}</div>
+    ${lobby&&lobby.hostId===me.playerId?`<button class="btn gold" onclick="socket.emit('rematch')">مباراة جديدة بنفس الغرفة</button>
+    <button class="btn ghost" onclick="socket.emit('endRoom')">إنهاء الغرفة نهائيًا</button>`
+    :'<p class="note">بانتظار قرار المضيف: مباراة جديدة أو إنهاء الغرفة</p>'}`;
+  }
+  const banner=(match.announcements??[]).length&&phase!=='nightResult'
+    ?`<p class="sub">${match.announcements.map(esc).join(' · ')}</p>`:'';
+  app.innerHTML=`<h2>${PHASE_AR[phase]} — الجولة ${match.round}</h2>${timerHtml()}${banner}${body}
+  <p class="note">دورك: ${ROLE_AR[role]}${match.yourAlive?'':' — مستبعد، تشاهد بصمت'}</p>`;
+}
+function nightPick(id){socket.emit('nightAction',{targetId:id})}
+function votePick(id){socket.emit('vote',{targetId:id})}
+
+const saved=JSON.parse(localStorage.getItem('mafia-session')??'null');
+if(saved?.code&&saved?.token){me=saved;socket.emit('reconnectRoom',{code:saved.code,token:saved.token})}
+home();
+</script></body></html>
