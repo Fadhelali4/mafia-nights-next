@@ -110,8 +110,20 @@ function renderMatch(){
   const phase=match.phase, role=match.yourRole;
   let body='';
   if(phase==='roleReveal'){
-    body=`<img src="/cards/${role}.jpg" alt="${ROLE_AR[role]}" style="width:100%;border-radius:18px;border:2px solid #c8102e">
-    <p class="note">دورك سري، لا تخبر أحدًا. يبدأ الليل بعد قليل...</p>`;
+    body=`<div id="flipCard" onclick="this.classList.toggle('flipped')" style="perspective:900px;cursor:pointer">
+      <div style="position:relative;transform-style:preserve-3d;transition:transform .6s" id="flipInner">
+        <div style="backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;border:2px solid #c9a227;background:#0b0b10;padding:28px 12px;text-align:center">
+          <img src="/logo.jpg" alt="ليالي المافيا" style="width:100%;border-radius:12px">
+          <p style="font-size:20px;margin:14px 0 4px">👆 اضغط على البطاقة لكشف دورك</p>
+          <p class="note">تأكد أولًا أن لا أحد يرى هاتفك</p>
+        </div>
+        <div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg)">
+          <img src="/cards/${role}.jpg" alt="${ROLE_AR[role]}" style="width:100%;height:100%;object-fit:cover;border-radius:18px;border:2px solid #c8102e">
+        </div>
+      </div>
+    </div>
+    <style>#flipCard.flipped #flipInner{transform:rotateY(180deg)}</style>
+    <p class="note">دورك سري، لا تخبر أحدًا. اضغط البطاقة مرة أخرى لإخفائها. يبدأ الليل بعد قليل...</p>`;
   }else if(phase.endsWith('Night')){
     const myTurn=(phase==='mafiaNight'&&(role==='mafia_boss'||role==='mafia_member'))
       ||(phase==='doctorNight'&&role==='doctor')||(phase==='policeNight'&&role==='police')||(phase==='lawyerNight'&&role==='mafia_lawyer')||(phase==='sniperNight'&&role==='sniper'&&match.sniperShot);
