@@ -152,14 +152,19 @@ function renderMatch(){
     <div class="grid">${(match.reveal??[]).map(p=>`<div class="player ${p.alive?'':'dead'}">${esc(names[p.id]??'')}<div class="host">${ROLE_AR[p.role]}</div></div>`).join('')}</div>
     ${lobby&&lobby.hostId===me.playerId?`<div class="card"><h3>انتهت المباراة</h3><p class="note">ماذا تريد أن تفعل الآن؟</p>
     <button class="btn" style="background:#17663c;color:#fff;padding:22px" onclick="socket.emit('rematch')">🔄<br><b style="font-size:24px">مباراة جديدة</b><br><small>إبقاء اللاعبين والغرفة وإعادة تصفير المباراة</small></button>
-    <button class="btn" style="background:#a1121c;color:#fff;padding:22px" onclick="if(confirm('إنهاء الغرفة نهائيًا؟'))socket.emit('endRoom')">🚪<br><b style="font-size:24px">إنهاء الغرفة</b><br><small>إغلاق الغرفة وتحرير جميع اللاعبين</small></button></div>`
+    <button class="btn" style="background:#a1121c;color:#fff;padding:22px" onclick="endRoom(this)">🚪<br><b style="font-size:24px">إنهاء الغرفة</b><br><small>إغلاق الغرفة وتحرير جميع اللاعبين</small></button></div>`
     :'<p class="note">بانتظار قرار المضيف: مباراة جديدة أو إنهاء الغرفة</p>'}`;
   }
   const banner=(match.announcements??[]).length&&phase!=='nightResult'
     ?`<p class="sub">${match.announcements.map(esc).join(' · ')}</p>`:'';
-  const taskCard=match.yourTask&&phase!=='finished'?`<div class="card" style="padding:10px"><b>🎯 مهمتك السرية — الجولة ${match.round}:</b> ${esc(match.yourTask)}</div>`:'';
-  app.innerHTML=`${timerHtml()}<h2>${PHASE_AR[phase]} — الجولة ${match.round}</h2>${banner}${body}${taskCard}
-  <p class="note">دورك: ${ROLE_AR[role]}${match.yourAlive?'':' — مستبعد، تشاهد بصمت'}</p>`;
+  const taskCard=match.yourTask&&phase!=='finished'&&phase!=='roleReveal'?`<div class="card" style="padding:10px"><b>🎯 مهمتك السرية — الجولة ${match.round}:</b> ${esc(match.yourTask)}</div>`:'';
+  const roleFooter=phase==='roleReveal'||phase==='finished'?''
+    :`<p class="note"><button class="btn ghost" style="width:auto;padding:8px 18px" onclick="this.textContent='دورك: ${ROLE_AR[role]}'">👁 اضغط لعرض دورك سرًا</button>${match.yourAlive?'':' — مستبعد، تشاهد بصمت'}</p>`;
+  app.innerHTML=`${timerHtml()}<h2>${PHASE_AR[phase]} — الجولة ${match.round}</h2>${banner}${body}${taskCard}${roleFooter}`;
+}
+function endRoom(btn){
+  if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.innerHTML='🚪<br><b style="font-size:24px">اضغط مرة أخرى لإنهاء الغرفة نهائيًا</b>';setTimeout(()=>{if(btn.isConnected)renderMatch()},3000);return}
+  socket.emit('endRoom');
 }
 function leaveLobby(btn){
   if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.textContent='اضغط مرة أخرى لتأكيد الخروج';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.confirm;btn.textContent='🚪 الخروج من الردهة'}},3000);return}
