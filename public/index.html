@@ -30,7 +30,7 @@ input{width:100%;padding:15px;margin:8px 0;border-radius:12px;border:1px solid #
 const app=document.getElementById('app');
 const socket=io();
 let me={code:null,playerId:null,token:null}, lobby=null, match=null, names={}, deadline=null, tick=null, draftRoles=null, draftFor=null;
-const ROLE_AR={mafia_boss:'زعيم المافيا',mafia_member:'عضو المافيا',doctor:'الطبيب',rescuer:'المنقذ',sniper:'القناص',citizen:'مواطن صالح',police:'شرطي',mafia_lawyer:'محامي المافيا',informant:'المستعلم',silencer:'الكتوم'};
+const ROLE_AR={mafia_boss:'زعيم المافيا',mafia_lawyer:'محامي المافيا',mafia_member:'عضو المافيا',police:'شرطي',doctor:'الطبيب',informant:'المستعلم',silencer:'الكتوم',sniper:'القناص',rescuer:'المنقذ',citizen:'مواطن صالح'};
 const ROLE_FACE={mafia_boss:'🎩',mafia_member:'🕴️',doctor:'🩺',rescuer:'🛟',sniper:'🎯',citizen:'🧑',police:'👮',mafia_lawyer:'⚖️',informant:'📞',silencer:'🤫'};
 const PHASE_AR={roleReveal:'دورك السري',mafiaNight:'حلّ الليل',doctorNight:'حلّ الليل',sniperNight:'حلّ الليل',policeNight:'حلّ الليل',lawyerNight:'حلّ الليل',nightResult:'إعلان الليل',discussion:'النقاش',voting:'التصويت',rescuer:'لحظة حاسمة',finished:'انتهت المباراة'};
 
