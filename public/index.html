@@ -69,7 +69,7 @@ function renderLobby(){
   ${isHost?rolePicker(lobby):''}
   ${isHost?`<button class="btn gold" ${full?'':'disabled'} onclick="socket.emit('startMatch')">${full?'ابدأ المباراة':'بانتظار 4 لاعبين على الأقل'}</button>`
           :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}
-  <button class="btn" style="background:#a1121c;color:#fff;margin-top:18px" onclick="if(confirm('الخروج من الردهة؟'))socket.emit('leaveRoom')">🚪 الخروج من الردهة</button>`;
+  <button class="btn" id="leaveBtn" style="background:#a1121c;color:#fff;margin-top:18px" onclick="leaveLobby(this)">🚪 الخروج من الردهة</button>`;
 }
 
 const DEFAULT_ROLES={4:['mafia_boss','mafia_lawyer','doctor','police'],5:['mafia_boss','mafia_lawyer','doctor','police','rescuer'],6:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper'],7:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant'],8:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer'],9:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member'],10:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member','citizen']};
@@ -148,6 +148,11 @@ function renderMatch(){
   const taskCard=match.yourTask&&phase!=='finished'?`<div class="card" style="padding:10px"><b>🎯 مهمتك السرية — الجولة ${match.round}:</b> ${esc(match.yourTask)}</div>`:'';
   app.innerHTML=`${timerHtml()}<h2>${PHASE_AR[phase]} — الجولة ${match.round}</h2>${banner}${body}${taskCard}
   <p class="note">دورك: ${ROLE_AR[role]}${match.yourAlive?'':' — مستبعد، تشاهد بصمت'}</p>`;
+}
+function leaveLobby(btn){
+  if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.textContent='اضغط مرة أخرى لتأكيد الخروج';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.confirm;btn.textContent='🚪 الخروج من الردهة'}},3000);return}
+  socket.emit('leaveRoom');
+  localStorage.removeItem('mafia-session');me={code:null,playerId:null,token:null};lobby=null;match=null;home();
 }
 function copyInvite(url){navigator.clipboard?.writeText(url).then(()=>alert('تم نسخ رابط الدعوة')).catch(()=>prompt('انسخ الرابط:',url))}
 function nightPick(id){socket.emit('nightAction',{targetId:id})}
