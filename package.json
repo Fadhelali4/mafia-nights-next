@@ -1,0 +1,20 @@
+{
+  "description": "MAFIA NIGHTS — ليالي المافيا: منصة لعبة مافيا عربية متعددة اللاعبين",
+  "name": "mafia-nights-next",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/engine.test.js tests/rooms.test.js tests/match.test.js tests/server.test.js tests/voice.test.js",
+    "start": "node src/server.js"
+  },
+  "type": "module",
+  "version": "0.1.0",
+  "dependencies": {
+    "socket.io": "^4.8.4"
+  },
+  "devDependencies": {
+    "socket.io-client": "^4.8.4"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
