@@ -35,7 +35,7 @@ const ROLE_FACE={mafia_boss:'🎩',mafia_member:'🕴️',doctor:'🩺',rescuer:
 const PHASE_AR={roleReveal:'دورك السري',mafiaNight:'حلّ الليل',doctorNight:'حلّ الليل',sniperNight:'حلّ الليل',policeNight:'حلّ الليل',lawyerNight:'حلّ الليل',nightResult:'إعلان الليل',discussion:'النقاش',voting:'التصويت',rescuer:'لحظة حاسمة',finished:'انتهت المباراة'};
 
 function home(err=''){
-  app.innerHTML=`<div class="logo"><div class="moon">☾</div><h1>MAFIA NIGHTS</h1><h2>ليالي المافيا</h2>
+  app.innerHTML=`<div class="logo"><img src="/logo.jpg" alt="ليالي المافيا MAFIA NIGHTS" style="width:100%;max-width:460px;border-radius:14px">
   <p class="sub">لا تثق بأحد... فالجميع مشتبه بهم</p></div>
   <input id="name" placeholder="اسمك في اللعبة" maxlength="24">
   <button class="btn gold" onclick="createRoom()">إنشاء غرفة</button>
