@@ -4,6 +4,18 @@ import { ROLES, isMafia, distributeRoles, resolveNight, resolveVote, checkWin, P
 
 export const PHASES = ['roleReveal','mafiaNight','doctorNight','policeNight','lawyerNight','sniperNight','nightResult','discussion','voting','rescuer','finished'];
 
+const TASKS = {
+  mafia_boss: ['وجّه النقاش نحو مشتبه به من المواطنين دون أن تفضح نفسك', 'ادعم رأي لاعب بريء علنًا لكسب ثقته'],
+  mafia_member: ['اتهم لاعبًا بريئًا بسبب مقنع', 'اصمت عن الدفاع عن زميلك في المافيا هذه الجولة'],
+  mafia_lawyer: ['شكك في دليل يهدد أحد أعضاء المافيا', 'اقترح اسمًا بديلًا للتصويت'],
+  doctor: ['لاحظ من يتعرض للاتهام دون دليل واحمه ليلًا إن اقتنعت', 'لا تلمّح لدورك مهما اشتد النقاش'],
+  police: ['حقق الليلة في أكثر لاعب يثير شكك', 'شارك معلومة دون كشف أنك الشرطي'],
+  rescuer: ['راقب التصويت واحتفظ ببطاقتك لمن يستحقها', 'دافع عن لاعب تظنه بريئًا'],
+  sniper: ['لا تطلق إلا بيقين شبه تام', 'اجمع الأدلة قبل استخدام طلقتك الوحيدة'],
+  informant: ['استخدم سؤالك في اللحظة الحاسمة فقط', 'شارك عدد الخارجين دون كشف مصدرك'],
+  silencer: ['أسكت أكثر لاعب يهدد فريقك في الوقت المناسب', 'احتفظ بإسكاتك الثاني للجولة الحاسمة'],
+  citizen: ['قدّم سببًا واحدًا واضحًا لشكك', 'استمع لكل متحدث قبل التصويت'],
+};
 export class Match {
   constructor(playerIds, { rng = Math.random, durations = PHASE_DURATIONS, names = {}, roles = null } = {}) {
     this.names = names;
@@ -47,6 +59,7 @@ export class Match {
       informantAsks: me?.role === ROLES.INFORMANT ? me.informantAsks : undefined,
       silencerUses: me?.role === ROLES.SILENCER ? me.silencerUses : undefined,
       silenced: me?.silencedRound === this.round,
+      yourTask: me ? TASKS[me.role][(this.round - 1) % TASKS[me.role].length] : undefined,
       sniperShot: me?.role === ROLES.SNIPER ? me.sniperShot : undefined,
       currentSpeaker: this.currentSpeaker,
       players: [...this.players.values()].map(p => ({ id: p.id, alive: p.alive })),
