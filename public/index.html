@@ -110,15 +110,15 @@ function renderMatch(){
   const phase=match.phase, role=match.yourRole;
   let body='';
   if(phase==='roleReveal'){
-    body=`<div id="flipCard" onclick="this.classList.toggle('flipped')" style="perspective:900px;cursor:pointer">
-      <div style="position:relative;transform-style:preserve-3d;transition:transform .6s" id="flipInner">
-        <div style="backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;border:2px solid #c9a227;background:#0b0b10;padding:28px 12px;text-align:center">
+    body=`<div id="flipCard" onclick="flipRoleCard(this)" style="perspective:900px;cursor:pointer;width:min(100%,calc(72vh*560/776));margin:0 auto">
+      <div style="position:relative;aspect-ratio:560/776;transform-style:preserve-3d;transition:transform .6s" id="flipInner">
+        <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;border:2px solid #c9a227;background:#0b0b10;padding:28px 12px;text-align:center">
           <img src="/logo.jpg" alt="ليالي المافيا" style="width:100%;border-radius:12px">
           <p style="font-size:20px;margin:14px 0 4px">👆 اضغط على البطاقة لكشف دورك</p>
           <p class="note">تأكد أولًا أن لا أحد يرى هاتفك</p>
         </div>
         <div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg)">
-          <img src="/cards/${role}.jpg" alt="${ROLE_AR[role]}" style="width:100%;height:100%;object-fit:cover;border-radius:18px;border:2px solid #c8102e">
+          <img id="roleCardImg" alt="بطاقة دورك السري" style="width:100%;height:100%;object-fit:contain;border-radius:18px;border:2px solid #c8102e">
         </div>
       </div>
     </div>
@@ -159,8 +159,14 @@ function renderMatch(){
     ?`<p class="sub">${match.announcements.map(esc).join(' · ')}</p>`:'';
   const taskCard=match.yourTask&&phase!=='finished'&&phase!=='roleReveal'?`<div class="card" style="padding:10px"><b>🎯 مهمتك السرية — الجولة ${match.round}:</b> ${esc(match.yourTask)}</div>`:'';
   const roleFooter=phase==='roleReveal'||phase==='finished'?''
-    :`<p class="note"><button class="btn ghost" style="width:auto;padding:8px 18px" onclick="this.textContent='دورك: ${ROLE_AR[role]}'">👁 اضغط لعرض دورك سرًا</button>${match.yourAlive?'':' — مستبعد، تشاهد بصمت'}</p>`;
+    :`<p class="note"><button class="btn ghost" style="width:auto;padding:8px 18px" onclick="this.textContent='دورك: '+ROLE_AR[match.yourRole]">👁 اضغط لعرض دورك سرًا</button>${match.yourAlive?'':' — مستبعد، تشاهد بصمت'}</p>`;
   app.innerHTML=`${timerHtml()}<h2>${PHASE_AR[phase]} — الجولة ${match.round}</h2>${banner}${body}${taskCard}${roleFooter}`;
+}
+function flipRoleCard(el){
+  // صورة الدور لا تُحمَّل ولا يظهر اسمها إلا لحظة الضغط للكشف.
+  const img=document.getElementById('roleCardImg');
+  if(img&&!img.getAttribute('src'))img.src=`/cards/${match.yourRole}.jpg`;
+  el.classList.toggle('flipped');
 }
 function endRoom(btn){
   if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.innerHTML='🚪<br><b style="font-size:24px">اضغط مرة أخرى لإنهاء الغرفة نهائيًا</b>';setTimeout(()=>{if(btn.isConnected)renderMatch()},3000);return}
