@@ -19,7 +19,9 @@ const TASKS = {
 export class Match {
   constructor(playerIds, { rng = Math.random, durations = PHASE_DURATIONS, names = {}, roles = null } = {}) {
     this.names = names;
-    const assigned = roles ? new Map(playerIds.map((id,i)=>[id, roles[i]])) : distributeRoles(playerIds, rng);
+    const shuffled = roles ? [...roles] : null;
+    if (shuffled) for (let i = shuffled.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]]; }
+    const assigned = shuffled ? new Map(playerIds.map((id,i)=>[id, shuffled[i]])) : distributeRoles(playerIds, rng);
     const rolesMap = assigned;
     this.players = new Map(playerIds.map(id => [id, {
       id, role: rolesMap.get(id), alive: true,

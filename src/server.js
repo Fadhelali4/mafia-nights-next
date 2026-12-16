@@ -73,7 +73,8 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
     broadcastMatch(code);
   };
   const newMatch = (room) => new Match(room.players.map(p => p.id),
-    { names: Object.fromEntries(room.players.map(p => [p.id, p.name])) });
+    { names: Object.fromEntries(room.players.map(p => [p.id, p.name])),
+      roles: room.selectedRoles?.length === room.players.length ? room.selectedRoles : null });
 
   io.on('connection', (socket) => {
     const fail = (e) => socket.emit('error', { message: e.message });
@@ -105,6 +106,8 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
         const { code, playerId } = socket.data;
         if (!store.canStart(code, playerId)) throw new Error('لا يمكن بدء المباراة بعد');
         const room = store.rooms.get(code);
+        if (room.selectedRoles && room.selectedRoles.length !== room.players.length)
+          throw new Error('عدّل اختيار الشخصيات ليناسب عدد اللاعبين الحالي ثم احفظه');
         room.status = 'playing';
         matches.set(code, { match: newMatch(room), timer: null, deadline: null });
         schedule(code);
@@ -112,7 +115,7 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
     });
     socket.on('setRoles', ({ roles } = {}) => {
       try {
-        const room = store.get(socket.data.code);
+        const room = store.rooms.get(socket.data.code);
         if (!room || room.hostId !== socket.data.playerId) throw new Error('المضيف وحده يختار الأدوار');
         if (!Array.isArray(roles) || roles.length < 4 || roles.length > 16) throw new Error('عدد الأدوار بين 4 و16');
         const valid = new Set(Object.values(ROLES));
@@ -121,7 +124,7 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
         const mafia = roles.filter(isMafia).length;
         if (mafia >= roles.length / 2 && roles.length > 4) throw new Error('المافيا يجب أن تكون أقل من النصف');
         room.selectedRoles = roles;
-        broadcastLobby(socket.data.code);
+        broadcastLobby(room);
       } catch (e) { fail(e); }
     });
     socket.on('nightAction', ({ targetId } = {}) => {
