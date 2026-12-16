@@ -21,6 +21,11 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
       res.end(await readFile(new URL('../public/index.html', import.meta.url)));
       return;
     }
+    if (req.url === '/logo.jpg') {
+      try { res.setHeader('Content-Type','image/jpeg'); res.setHeader('Cache-Control','public, max-age=86400');
+        res.end(await readFile(new URL('../public/logo.jpg', import.meta.url))); return; }
+      catch { res.statusCode = 404; res.end('not found'); return; }
+    }
     const card = req.url.match(/^\/cards\/([a-z_]+)\.jpg$/);
     if (card) {
       try {
