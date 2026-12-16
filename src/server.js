@@ -49,6 +49,8 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
     if (!entry) return;
     for (const id of entry.match.players.keys()) {
       const state = entry.match.stateFor(id);
+      const roomNow = store.rooms.get(code);
+      if (roomNow) state.players = state.players.map(p => ({ ...p, away: !!roomNow.players.find(rp => rp.id === p.id)?.away }));
       state.deadline = entry.deadline;
       if (entry.match.phase === 'finished') state.reveal = entry.match.finalReveal();
       io.to(`player:${id}`).emit('matchState', state);
@@ -196,6 +198,18 @@ export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {
         for (const p of room.players) io.to(`player:${p.id}`).emit('roomClosed', { code });
         store.closeRoom(code);
       } catch (e) { fail(e); }
+    });
+    socket.on('presence', ({ away } = {}) => {
+      const { code, playerId } = socket.data;
+      if (!code) return;
+      const room = store.rooms.get(code);
+      const player = room?.players.find(p => p.id === playerId);
+      if (!room || !player || player.away === !!away) return;
+      player.away = !!away;
+      broadcastLobby(room);
+      // تنبيه للمضيف فور خروج لاعب من الصفحة أو عودته، منعًا للغش.
+      io.to(`player:${room.hostId}`).emit('presenceAlert', { name: player.name, away: player.away });
+      broadcastMatch(code);
     });
     socket.on('disconnect', () => {
       const { code, playerId } = socket.data;
