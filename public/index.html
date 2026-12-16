@@ -61,10 +61,11 @@ function renderLobby(){
     src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(invite)}">
     <p class="note">امسح الرمز أو انسخ الرابط لدعوة اللاعبين</p>
     <button class="btn gold" onclick="copyInvite('${invite}')">📋 نسخ رابط الدعوة</button>
-    <button class="btn ghost" onclick="navigator.share?navigator.share({title:'ليالي المافيا',text:'انضم إلى غرفتي في ليالي المافيا',url:'${invite}'}):copyInvite('${invite}')">مشاركة الرابط</button></div>`
+    <button class="btn ghost" onclick="navigator.share?navigator.share({title:'ليالي المافيا',text:'انضم إلى غرفتي في ليالي المافيا',url:'${invite}'}):copyInvite('${invite}')">مشاركة الرابط</button></div>
   <p class="note">شارك الرمز مع أصدقائك — اللاعبون ${lobby.players.length} — الحد الأدنى ${lobby.minPlayers} والأقصى ${lobby.maxPlayers}</p>
   <div class="grid">${lobby.players.map(p=>`<div class="player ${p.connected?'':'off'}">${esc(p.name)}<br>
   <span class="dot">●</span> ${p.connected?'متصل':'منقطع'}${p.isHost?'<div class="host">المضيف 👑</div>':''}</div>`).join('')}</div>
+  ${isHost?rolePicker(lobby):''}
   ${isHost?`<button class="btn gold" ${full?'':'disabled'} onclick="socket.emit('startMatch')">${full?'ابدأ المباراة':'بانتظار 4 لاعبين على الأقل'}</button>`
           :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}`;
 }
