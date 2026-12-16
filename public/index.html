@@ -108,6 +108,7 @@ function playersGrid(pickFn,selected,exclude=[]){
 
 function renderMatch(){
   const phase=match.phase, role=match.yourRole;
+  if(phase!=='roleReveal')document.body.style.background='';
   let body='';
   if(phase==='roleReveal'){
     body=`<div id="flipCard" onclick="flipRoleCard(this)" style="perspective:900px;cursor:pointer;width:min(100%,calc(72vh*560/776));margin:0 auto">
@@ -167,6 +168,11 @@ function flipRoleCard(el){
   const img=document.getElementById('roleCardImg');
   if(img&&!img.getAttribute('src'))img.src=`/cards/${match.yourRole}.jpg`;
   el.classList.toggle('flipped');
+  // خلفية الشاشة بلون الفريق عند كشف البطاقة فقط، وتعود عند إخفائها.
+  const mafia=['mafia_boss','mafia_member','mafia_lawyer'].includes(match.yourRole);
+  document.body.style.background=el.classList.contains('flipped')
+    ?(mafia?'radial-gradient(circle at 50% 30%,#7a0d1d,#2b050b 70%)':'radial-gradient(circle at 50% 30%,#14532d,#052e16 70%)')
+    :'';
 }
 function endRoom(btn){
   if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.innerHTML='🚪<br><b style="font-size:24px">اضغط مرة أخرى لإنهاء الغرفة نهائيًا</b>';setTimeout(()=>{if(btn.isConnected)renderMatch()},3000);return}
