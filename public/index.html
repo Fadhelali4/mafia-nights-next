@@ -48,6 +48,7 @@ function joinRoom(){socket.emit('joinRoom',{code:document.getElementById('code')
 
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 socket.on('joined',d=>{me={...me,...d,token:d.token??me.token};localStorage.setItem('mafia-session',JSON.stringify(me))});
+socket.on('leftRoom',()=>{localStorage.removeItem('mafia-session');me={code:null,playerId:null,token:null};lobby=null;match=null;home()});
 socket.on('roomClosed',()=>{localStorage.removeItem('mafia-session');me={code:null,playerId:null,token:null};lobby=null;match=null;home('أُغلقت الغرفة من المضيف')});
 socket.on('error',d=>{if(!me.code)home(d.message);else alert(d.message)});
 socket.on('state',s=>{lobby=s;s.players.forEach(p=>names[p.id]=p.name);if(!match)renderLobby()});
@@ -67,7 +68,8 @@ function renderLobby(){
   <span class="dot">●</span> ${p.connected?'متصل':'منقطع'}${p.isHost?'<div class="host">المضيف 👑</div>':''}</div>`).join('')}</div>
   ${isHost?rolePicker(lobby):''}
   ${isHost?`<button class="btn gold" ${full?'':'disabled'} onclick="socket.emit('startMatch')">${full?'ابدأ المباراة':'بانتظار 4 لاعبين على الأقل'}</button>`
-          :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}`;
+          :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}
+  <button class="btn" style="background:#a1121c;color:#fff;margin-top:18px" onclick="if(confirm('الخروج من الردهة؟'))socket.emit('leaveRoom')">🚪 الخروج من الردهة</button>`;
 }
 
 const DEFAULT_ROLES={4:['mafia_boss','mafia_lawyer','doctor','police'],5:['mafia_boss','mafia_lawyer','doctor','police','rescuer'],6:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper'],7:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant'],8:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer'],9:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member'],10:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member','citizen']};
