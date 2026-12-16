@@ -55,7 +55,13 @@ socket.on('matchState',s=>{match=s;deadline=s.deadline;renderMatch();startTick()
 
 function renderLobby(){
   const full=lobby.players.length>=lobby.minPlayers, isHost=lobby.hostId===me.playerId;
+  const invite=`${location.origin}${location.pathname}?room=${lobby.code}`;
   app.innerHTML=`<h2>ردهة الغرفة</h2><div class="code">${lobby.code}</div>
+  <div class="card"><img alt="رمز QR للانضمام" width="200" height="200" style="background:#fff;padding:8px;border-radius:12px"
+    src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(invite)}">
+    <p class="note">امسح الرمز أو انسخ الرابط لدعوة اللاعبين</p>
+    <button class="btn gold" onclick="copyInvite('${invite}')">📋 نسخ رابط الدعوة</button>
+    <button class="btn ghost" onclick="navigator.share?navigator.share({title:'ليالي المافيا',text:'انضم إلى غرفتي في ليالي المافيا',url:'${invite}'}):copyInvite('${invite}')">مشاركة الرابط</button></div>`
   <p class="note">شارك الرمز مع أصدقائك — اللاعبون ${lobby.players.length} — الحد الأدنى ${lobby.minPlayers} والأقصى ${lobby.maxPlayers}</p>
   <div class="grid">${lobby.players.map(p=>`<div class="player ${p.connected?'':'off'}">${esc(p.name)}<br>
   <span class="dot">●</span> ${p.connected?'متصل':'منقطع'}${p.isHost?'<div class="host">المضيف 👑</div>':''}</div>`).join('')}</div>
@@ -105,8 +111,9 @@ function renderMatch(){
   }else if(phase==='finished'){
     body=`<div class="card"><div class="face">🏆</div><h3>${match.winner==='citizens'?'فاز المواطنون':'فازت المافيا'}</h3></div>
     <div class="grid">${(match.reveal??[]).map(p=>`<div class="player ${p.alive?'':'dead'}">${esc(names[p.id]??'')}<div class="host">${ROLE_AR[p.role]}</div></div>`).join('')}</div>
-    ${lobby&&lobby.hostId===me.playerId?`<button class="btn gold" onclick="socket.emit('rematch')">مباراة جديدة بنفس الغرفة</button>
-    <button class="btn ghost" onclick="socket.emit('endRoom')">إنهاء الغرفة نهائيًا</button>`
+    ${lobby&&lobby.hostId===me.playerId?`<div class="card"><h3>انتهت المباراة</h3><p class="note">ماذا تريد أن تفعل الآن؟</p>
+    <button class="btn" style="background:#17663c;color:#fff;padding:22px" onclick="socket.emit('rematch')">🔄<br><b style="font-size:24px">مباراة جديدة</b><br><small>إبقاء اللاعبين والغرفة وإعادة تصفير المباراة</small></button>
+    <button class="btn" style="background:#a1121c;color:#fff;padding:22px" onclick="if(confirm('إنهاء الغرفة نهائيًا؟'))socket.emit('endRoom')">🚪<br><b style="font-size:24px">إنهاء الغرفة</b><br><small>إغلاق الغرفة وتحرير جميع اللاعبين</small></button></div>`
     :'<p class="note">بانتظار قرار المضيف: مباراة جديدة أو إنهاء الغرفة</p>'}`;
   }
   const banner=(match.announcements??[]).length&&phase!=='nightResult'
@@ -115,10 +122,13 @@ function renderMatch(){
   app.innerHTML=`${timerHtml()}<h2>${PHASE_AR[phase]} — الجولة ${match.round}</h2>${banner}${body}${taskCard}
   <p class="note">دورك: ${ROLE_AR[role]}${match.yourAlive?'':' — مستبعد، تشاهد بصمت'}</p>`;
 }
+function copyInvite(url){navigator.clipboard?.writeText(url).then(()=>alert('تم نسخ رابط الدعوة')).catch(()=>prompt('انسخ الرابط:',url))}
 function nightPick(id){socket.emit('nightAction',{targetId:id})}
 function votePick(id){socket.emit('vote',{targetId:id})}
 
 const saved=JSON.parse(localStorage.getItem('mafia-session')??'null');
 if(saved?.code&&saved?.token){me=saved;socket.emit('reconnectRoom',{code:saved.code,token:saved.token})}
 home();
+const roomParam=new URLSearchParams(location.search).get('room');
+if(roomParam){const el=document.getElementById('code');if(el)el.value=roomParam.toUpperCase()}
 </script></body></html>
