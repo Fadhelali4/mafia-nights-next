@@ -29,7 +29,7 @@ input{width:100%;padding:15px;margin:8px 0;border-radius:12px;border:1px solid #
 <script>
 const app=document.getElementById('app');
 const socket=io();
-let me={code:null,playerId:null,token:null}, lobby=null, match=null, names={}, deadline=null, tick=null;
+let me={code:null,playerId:null,token:null}, lobby=null, match=null, names={}, deadline=null, tick=null, draftRoles=null, draftFor=null;
 const ROLE_AR={mafia_boss:'زعيم المافيا',mafia_member:'عضو المافيا',doctor:'الطبيب',rescuer:'المنقذ',sniper:'القناص',citizen:'مواطن صالح',police:'شرطي',mafia_lawyer:'محامي المافيا',informant:'المستعلم',silencer:'الكتوم'};
 const ROLE_FACE={mafia_boss:'🎩',mafia_member:'🕴️',doctor:'🩺',rescuer:'🛟',sniper:'🎯',citizen:'🧑',police:'👮',mafia_lawyer:'⚖️',informant:'📞',silencer:'🤫'};
 const PHASE_AR={roleReveal:'دورك السري',mafiaNight:'حلّ الليل',doctorNight:'حلّ الليل',sniperNight:'حلّ الليل',policeNight:'حلّ الليل',lawyerNight:'حلّ الليل',nightResult:'إعلان الليل',discussion:'النقاش',voting:'التصويت',rescuer:'لحظة حاسمة',finished:'انتهت المباراة'};
@@ -69,6 +69,30 @@ function renderLobby(){
   ${isHost?`<button class="btn gold" ${full?'':'disabled'} onclick="socket.emit('startMatch')">${full?'ابدأ المباراة':'بانتظار 4 لاعبين على الأقل'}</button>`
           :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}`;
 }
+
+const DEFAULT_ROLES={4:['mafia_boss','mafia_lawyer','doctor','police'],5:['mafia_boss','mafia_lawyer','doctor','police','rescuer'],6:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper'],7:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant'],8:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer'],9:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member'],10:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member','citizen']};
+function defaultRoles(n){const base=[...(DEFAULT_ROLES[Math.min(10,Math.max(4,n))])];const extra=['citizen','citizen','mafia_member','citizen','citizen','citizen'];while(base.length<n)base.push(extra[base.length-10]||'citizen');return base.slice(0,Math.max(4,n))}
+function rolePicker(l){
+  const n=l.players.length, key=l.code+':'+n+':'+(l.selectedRoles?l.selectedRoles.join(','):'default');
+  if(draftFor!==key){draftFor=key;draftRoles=(l.selectedRoles&&l.selectedRoles.length===n)?[...l.selectedRoles]:defaultRoles(n)}
+  const counts={};draftRoles.forEach(r=>counts[r]=(counts[r]||0)+1);
+  const total=draftRoles.length;
+  const rows=Object.keys(ROLE_AR).map(r=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 2px;border-bottom:1px solid #ffffff14">
+    <span>${ROLE_FACE[r]} ${ROLE_AR[r]}</span>
+    <span><button class="btn ghost" style="display:inline-block;width:44px;padding:6px;margin:0" onclick="changeRole('${r}',-1)">−</button>
+    <b style="display:inline-block;min-width:28px">${counts[r]||0}</b>
+    <button class="btn ghost" style="display:inline-block;width:44px;padding:6px;margin:0" onclick="changeRole('${r}',1)">+</button></span></div>`).join('');
+  return `<details class="card" style="padding:14px;text-align:right"><summary style="cursor:pointer;font-weight:800;color:#c9a227">اختيار الشخصيات (${total} من ${n})</summary>
+  <p class="note">عدّل العدد لكل شخصية ثم احفظ. يجب أن يساوي المجموع عدد اللاعبين، وزعيم مافيا واحد، والمافيا أقل من النصف.</p>${rows}
+  <button class="btn gold" ${total===n?'':'disabled'} onclick="saveRoles()">حفظ اختيار الشخصيات</button></details>`;
+}
+function changeRole(role,delta){
+  if(delta>0)draftRoles.push(role);
+  else{const i=draftRoles.lastIndexOf(role);if(i>=0)draftRoles.splice(i,1)}
+  renderLobby();
+  const d=document.querySelector('details');if(d)d.open=true;
+}
+function saveRoles(){socket.emit('setRoles',{roles:[...draftRoles]})}
 
 function timerHtml(){return `<div class="timer" id="timer">--</div>`}
 function startTick(){clearInterval(tick);tick=setInterval(()=>{const el=document.getElementById('timer');if(!el||!deadline)return;
