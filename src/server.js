@@ -15,6 +15,7 @@ const PHASE_SECONDS = {
 
 export function createGameServer(store = new RoomStore(), { phaseScale = 1 } = {}) {
   const http = createServer(async (req, res) => {
+    req.url = new URL(req.url, 'http://localhost').pathname; // رابط الدعوة ?room=CODE يجب أن يفتح الصفحة
     if (req.url === '/health') { res.end(JSON.stringify({ ok: true })); return; }
     if (req.url === '/' || req.url === '/index.html') {
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
