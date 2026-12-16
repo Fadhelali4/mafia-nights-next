@@ -57,7 +57,7 @@ socket.on('matchState',s=>{match=s;deadline=s.deadline;renderMatch();startTick()
 function renderLobby(){
   const full=lobby.players.length>=lobby.minPlayers, isHost=lobby.hostId===me.playerId;
   const invite=`${location.origin}${location.pathname}?room=${lobby.code}`;
-  app.innerHTML=`<h2>ردهة الغرفة</h2><div class="code">${lobby.code}</div>
+  app.innerHTML=`<h2>غرفة الانتظار</h2><div class="code">${lobby.code}</div>
   <div class="card"><img alt="رمز QR للانضمام" width="200" height="200" style="background:#fff;padding:8px;border-radius:12px"
     src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=8&data=${encodeURIComponent(invite)}">
     <p class="note">امسح الرمز أو انسخ الرابط لدعوة اللاعبين</p>
@@ -69,7 +69,7 @@ function renderLobby(){
   ${isHost?rolePicker(lobby):''}
   ${isHost?`<button class="btn gold" ${full?'':'disabled'} onclick="socket.emit('startMatch')">${full?'ابدأ المباراة':'بانتظار 4 لاعبين على الأقل'}</button>`
           :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}
-  <button class="btn" id="leaveBtn" style="background:#a1121c;color:#fff;margin-top:18px" onclick="leaveLobby(this)">🚪 الخروج من الردهة</button>`;
+  <button class="btn" id="leaveBtn" style="background:#a1121c;color:#fff;margin-top:18px" onclick="leaveLobby(this)">🚪 الخروج من غرفة الانتظار</button>`;
 }
 
 const DEFAULT_ROLES={4:['mafia_boss','mafia_lawyer','doctor','police'],5:['mafia_boss','mafia_lawyer','doctor','police','rescuer'],6:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper'],7:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant'],8:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer'],9:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member'],10:['mafia_boss','mafia_lawyer','doctor','police','rescuer','sniper','informant','silencer','mafia_member','citizen']};
@@ -179,7 +179,7 @@ function endRoom(btn){
   socket.emit('endRoom');
 }
 function leaveLobby(btn){
-  if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.textContent='اضغط مرة أخرى لتأكيد الخروج';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.confirm;btn.textContent='🚪 الخروج من الردهة'}},3000);return}
+  if(!btn.dataset.confirm){btn.dataset.confirm='1';btn.textContent='اضغط مرة أخرى لتأكيد الخروج';setTimeout(()=>{if(btn.isConnected){delete btn.dataset.confirm;btn.textContent='🚪 الخروج من غرفة الانتظار'}},3000);return}
   socket.emit('leaveRoom');
   localStorage.removeItem('mafia-session');me={code:null,playerId:null,token:null};lobby=null;match=null;home();
 }
