@@ -53,6 +53,7 @@ socket.on('roomClosed',()=>{localStorage.removeItem('mafia-session');me={code:nu
 socket.on('error',d=>{if(!me.code)home(d.message);else alert(d.message)});
 socket.on('state',s=>{lobby=s;s.players.forEach(p=>names[p.id]=p.name);if(!match)renderLobby()});
 socket.on('matchState',s=>{match=s;deadline=s.deadline;renderMatch();startTick()});
+socket.on('presenceAlert',d=>{const b=document.getElementById('awayBanner');if(b){b.textContent=d.away?`⚠️ ${d.name} خرج من الصفحة الآن`:`✅ ${d.name} عاد إلى الصفحة`;b.style.display='block';clearTimeout(b._t);b._t=setTimeout(()=>b.style.display='none',6000)}});
 
 function renderLobby(){
   const full=lobby.players.length>=lobby.minPlayers, isHost=lobby.hostId===me.playerId;
@@ -65,7 +66,7 @@ function renderLobby(){
     <button class="btn ghost" onclick="navigator.share?navigator.share({title:'ليالي المافيا',text:'انضم إلى غرفتي في ليالي المافيا',url:'${invite}'}):copyInvite('${invite}')">مشاركة الرابط</button></div>
   <p class="note">شارك الرمز مع أصدقائك — اللاعبون ${lobby.players.length} — الحد الأدنى ${lobby.minPlayers} والأقصى ${lobby.maxPlayers}</p>
   <div class="grid">${lobby.players.map(p=>`<div class="player ${p.connected?'':'off'}">${esc(p.name)}<br>
-  <span class="dot">●</span> ${p.connected?'متصل':'منقطع'}${p.isHost?'<div class="host">المضيف 👑</div>':''}</div>`).join('')}</div>
+  <span class="dot">●</span> ${p.away?'⚠️ خرج من الصفحة':p.connected?'متصل':'منقطع'}${p.isHost?'<div class="host">المضيف 👑</div>':''}</div>`).join('')}</div>
   ${isHost?rolePicker(lobby):''}
   ${isHost?`<button class="btn gold" ${full?'':'disabled'} onclick="socket.emit('startMatch')">${full?'ابدأ المباراة':'بانتظار 4 لاعبين على الأقل'}</button>`
           :'<p class="note">بانتظار المضيف لبدء المباراة</p>'}
@@ -103,7 +104,7 @@ function startTick(){clearInterval(tick);tick=setInterval(()=>{const el=document
 function playersGrid(pickFn,selected,exclude=[]){
   return `<div class="grid">${match.players.map(p=>{const can=pickFn&&p.alive&&!exclude.includes(p.id);
   return `<div class="player ${p.alive?'':'dead'} ${can?'pick':''} ${selected===p.id?'sel':''}"
-  ${can?`onclick="${pickFn}('${p.id}')"` :''}>${selected===p.id?'✓ ':''}${esc(names[p.id]??p.id)}${p.alive?'':' — مستبعد'}</div>`}).join('')}</div>`;
+  ${can?`onclick="${pickFn}('${p.id}')"` :''}>${selected===p.id?'✓ ':''}${esc(names[p.id]??p.id)}${p.away?' ⚠️ خارج الصفحة':''}${p.alive?'':' — مستبعد'}</div>`}).join('')}</div>`;
 }
 
 function renderMatch(){
@@ -111,7 +112,7 @@ function renderMatch(){
   if(phase!=='roleReveal')document.body.style.background='';
   let body='';
   if(phase==='roleReveal'){
-    body=`<div id="flipCard" onclick="flipRoleCard(this)" style="perspective:900px;cursor:pointer;width:min(100%,calc(72vh*560/776));margin:0 auto">
+    body=`<div id="flipCard" onclick="flipRoleCard(this)" style="perspective:900px;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;width:min(100%,calc(72vh*560/776));margin:0 auto">
       <div style="position:relative;aspect-ratio:560/776;transform-style:preserve-3d;transition:transform .6s" id="flipInner">
         <div style="position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:18px;border:2px solid #c9a227;background:#0b0b10;padding:28px 12px;text-align:center">
           <img src="/logo.jpg" alt="ليالي المافيا" style="width:100%;border-radius:12px">
@@ -119,7 +120,7 @@ function renderMatch(){
           <p class="note">تأكد أولًا أن لا أحد يرى هاتفك</p>
         </div>
         <div style="position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:rotateY(180deg)">
-          <img id="roleCardImg" alt="بطاقة دورك السري" style="width:100%;height:100%;object-fit:contain;border-radius:18px;border:2px solid #c8102e">
+          <img draggable="false" id="roleCardImg" alt="بطاقة دورك السري" style="width:100%;height:100%;object-fit:contain;border-radius:18px;border:2px solid #c8102e">
         </div>
       </div>
     </div>
@@ -187,6 +188,16 @@ function copyInvite(url){navigator.clipboard?.writeText(url).then(()=>alert('ت�
 function nightPick(id){socket.emit('nightAction',{targetId:id})}
 function votePick(id){socket.emit('vote',{targetId:id})}
 
+// منع الغش: إخفاء البطاقة فور خروج اللاعب من الصفحة وإبلاغ المضيف.
+function setAway(away){
+  if(away){const c=document.getElementById('flipCard');if(c)c.classList.remove('flipped');document.body.style.background='';}
+  if(me.code)socket.emit('presence',{away});
+}
+document.addEventListener?.('visibilitychange',()=>setAway(document.hidden));
+globalThis.addEventListener?.('blur',()=>setAway(true));
+globalThis.addEventListener?.('focus',()=>setAway(false));
+document.addEventListener?.('contextmenu',e=>{if(e.target.closest('#flipCard'))e.preventDefault()});
+document.addEventListener?.('keydown',e=>{if(e.key==='PrintScreen')setAway(true)});
 const saved=JSON.parse(localStorage.getItem('mafia-session')??'null');
 if(saved?.code&&saved?.token){me=saved;socket.emit('reconnectRoom',{code:saved.code,token:saved.token})}
 home();
